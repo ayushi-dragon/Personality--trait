@@ -1,0 +1,98 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html>
+<head>
+  <title>Personality Trait Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+    #quiz, #result { margin-top: 20px; font-size: 18px; }
+    button { margin: 10px; padding: 10px 20px; }
+    select { padding: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Personality Trait Quiz</h1>
+  <p>Answer these questions to discover your personality trait!</p>
+  <div id="quiz">
+    <p>Question 1: How do you handle stress?</p>
+    <select id="q1">
+      <option value="0">Select an option</option>
+      <option value="resilient">Stay calm and plan</option>
+      <option value="reflective">Think deeply, then act</option>
+      <option value="driven">Push through with energy</option>
+    </select>
+    <p>Question 2: What’s your approach to challenges?</p>
+    <select id="q2">
+      <option value="0">Select an option</option>
+      <option value="innovator">Find creative solutions</option>
+      <option value="strategist">Analyze and strategize</option>
+      <option value="collaborator">Work with others</option>
+    </select>
+    <button onclick="getTrait()">Get My Trait!</button>
+  </div>
+  <div id="result"></div>
+
+  <script>
+    function getTrait() {
+      const q1 = document.getElementById("q1").value;
+      const q2 = document.getElementById("q2").value;
+      let trait = "Please answer both questions!";
+      
+      if (q1 !== "0" && q2 !== "0") {
+        const traits = {
+          "resilient innovator": "You’re a Resilient Innovator: you stay calm under pressure and find creative solutions, perfect for leading change.",
+          "resilient strategist": "You’re a Resilient Strategist: you plan under stress and analyze challenges, a natural problem-solver.",
+          "resilient collaborator": "You’re a Resilient Collaborator: you stay cool and team up to tackle obstacles, building strong connections.",
+          "reflective innovator": "You’re a Reflective Innovator: you think deeply and create unique solutions, blending insight with creativity.",
+          "reflective strategist": "You’re a Reflective Strategist: you ponder challenges and craft smart plans, a deep thinker with focus.",
+          "reflective collaborator": "You’re a Reflective Collaborator: you reflect before acting and excel in teamwork, fostering harmony.",
+          "driven innovator": "You’re a Driven Innovator: you push through with energy and spark creative ideas, a bold visionary.",
+          "driven strategist": "You’re a Driven Strategist: you charge at challenges with calculated plans, a dynamic leader.",
+          "driven collaborator": "You’re a Driven Collaborator: you bring energy to teams and tackle obstacles together, a motivating force."
+        };
+        trait = traits[`${q1} ${q2}`] || "Try again with valid answers!";
+      }
+      
+      document.getElementById("result").innerHTML = trait;
+    }
+  </script>
+</body>
+</html>
